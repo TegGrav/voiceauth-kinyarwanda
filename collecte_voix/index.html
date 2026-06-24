@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Collecte Voix - StegoVoice Research</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-app: #090d16;
+      --bg-card: #0f172a;
+      --bg-input: #1e293b;
+      --border-subtle: #334155;
+      --border-focus: #3b82f6;
+      
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dark: #64748b;
+      
+      --color-primary: #3b82f6;
+      --color-record: #ef4444;
+      --color-success: #10b981;
+      --color-neutral: #475569;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .dashboard-container {
+      width: 100%;
+      max-width: 640px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      padding: 30px;
+    }
+
+    /* System Header Info */
+    .system-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-dark);
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .system-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      background-color: var(--color-success);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--color-success);
+      transition: background-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .status-dot.recording {
+      background-color: var(--color-record);
+      box-shadow: 0 0 8px var(--color-record);
+      animation: statusPulse 1.5s infinite;
+    }
+
+    @keyframes statusPulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.4; }
+      100% { opacity: 1; }
+    }
+
+    /* App Header */
+    .app-header {
+      margin-bottom: 24px;
+    }
+
+    .app-title-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .app-title-icon {
+      color: var(--color-primary);
+      display: flex;
+      align-items: center;
+    }
+
+    .app-title {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin: 0;
+      color: #ffffff;
+    }
+
+    .app-subtitle {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    .academic-info {
+      font-size: 11.5px;
+      color: var(--text-dark);
+      margin-top: 4px;
+      font-weight: 500;
+    }
+
+    /* Form Grid */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 580px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .input-container {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-icon {
+      position: absolute;
+      left: 12px;
+      color: var(--text-dark);
+      display: flex;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .form-input {
+      width: 100%;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      padding: 10px 12px 10px 36px;
+      color: var(--text-main);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .form-input:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+    }
+
+    select.form-input {
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      background-size: 14px;
+      padding-right: 36px;
+    }
+
+    /* Phrase Card */
+    .phrase-card {
+      background-color: rgba(30, 41, 59, 0.5);
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--color-primary);
+      border-radius: 4px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    .phrase-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--text-dark);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      letter-spacing: 0.05em;
+    }
+
+    .phrase-text {
+      font-size: 17px;
+      font-weight: 500;
+      color: #ffffff;
+      line-height: 1.5;
+    }
+
+    /* Oscilloscope visualizer */
+    .oscilloscope-panel {
+      background-color: #020617;
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .oscilloscope-header {
+      background-color: #0f172a;
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 6px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .oscilloscope-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+    }
+
+    .oscilloscope-status {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--text-dark);
+    }
+
+    .oscilloscope-screen {
+      position: relative;
+      height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #visualizer {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .oscilloscope-placeholder {
+      position: absolute;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--text-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      pointer-events: none;
+    }
+
+    /* Status Banner */
+    .status-banner {
+      padding: 10px 14px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 16px;
+      border: 1px solid transparent;
+      display: none;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .status-banner.show {
+      display: block;
+    }
+
+    .status-banner-recording {
+      background-color: rgba(239, 68, 68, 0.08);
+      border-color: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+    }
+
+    .status-banner-done {
+      background-color: rgba(16, 185, 129, 0.08);
+      border-color: rgba(16, 185, 129, 0.2);
+      color: #a7f3d0;
+    }
+
+    /* Audio Player */
+    .audio-player-wrapper {
+      margin-bottom: 20px;
+    }
+
+    audio {
+      width: 100%;
+      outline: none;
+      display: none;
+      border-radius: 4px;
+    }
+
+    audio::-webkit-media-controls-panel {
+      background-color: #0f172a;
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* Actions Layout */
+    .actions-layout {
+      display: flex;
+      gap: 10px;
+    }
+
+    @media (max-width: 480px) {
+      .actions-layout {
+        flex-direction: column;
+      }
+    }
+
+    .btn {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      padding: 10px 16px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.1s ease, border-color 0.1s ease, color 0.1s ease;
+      color: #ffffff;
+    }
+
+    .btn-record {
+      background-color: var(--color-record);
+    }
+
+    .btn-record:hover:not(:disabled) {
+      background-color: #dc2626;
+    }
+
+    .btn-record:disabled {
+      background-color: var(--bg-input);
+      border-color: var(--border-subtle);
+      color: var(--text-dark);
+      cursor: not-allowed;
+    }
+
+    .btn-stop {
+      background-color: var(--color-neutral);
+    }
+
+    .btn-stop:hover:not(:disabled) {
+      background-color: #334155;
+    }
+
+    .btn-stop:disabled {
+      background-color: var(--bg-input);
+      border-color: var(--border-subtle);
+      color: var(--text-dark);
+      cursor: not-allowed;
+    }
+
+    .btn-download {
+      background-color: var(--color-success);
+      display: none;
+    }
+
+    .btn-download.show {
+      display: inline-flex;
+    }
+
+    .btn-download:hover {
+      background-color: #059669;
+    }
+
+    /* Footer Meta */
+    .metadata-footer {
+      margin-top: 24px;
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-dark);
+    }
+
+    .filename-preview {
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="dashboard-container">
+    <!-- Métadonnées système -->
+    <div class="system-meta">
+      <span>NODE_ID // STEGO_VOICE_COLL_01</span>
+      <div class="system-status">
+        <span class="status-dot" id="systemStatusDot"></span>
+        <span id="systemStatusText">SYS_STANDBY</span>
+      </div>
+    </div>
+
+    <!-- En-tête de l'application -->
+    <header class="app-header">
+      <div class="app-title-wrapper">
+        <span class="app-title-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4"/><path d="M6 6v12"/><path d="M9 3v18"/><path d="M12 7v10"/><path d="M15 5v14"/><path d="M18 8v8"/><path d="M21 11v2"/></svg>
+        </span>
+        <h1 class="app-title">Collecte de données vocales</h1>
+      </div>
+      <p class="app-subtitle">
+        Projet de recherche - Authentification vocale en Kinyarwanda
+        <span class="academic-info">UNILAK, Master IT 2026 - Terance KARZAGO</span>
+      </p>
+    </header>
+
+    <!-- Formulaire d'identification et sélection -->
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label" for="speaker">Identifiant du locuteur</label>
+        <div class="input-container">
+          <span class="input-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </span>
+          <input type="text" class="form-input" id="speaker" placeholder="ex: Participant_01" value="Participant_01">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="phrase">Code de la phrase</label>
+        <div class="input-container">
+          <span class="input-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 6H3"/><path d="M21 12H3"/><path d="M21 18H3"/><path d="M3 12H18"/></svg>
+          </span>
+          <select class="form-input" id="phrase">
+            <option value="Mwiriwe neza, nitwa umuntu">Mwiriwe neza, nitwa umuntu</option>
+            <option value="Ndashaka kwinjira muri konti yanjye">Ndashaka kwinjira muri konti yanjye</option>
+            <option value="Imana ishimwe, ndakuzi">Imana ishimwe, ndakuzi</option>
+            <option value="Serivisi irakora neza uyu munsi">Serivisi irakora neza uyu munsi</option>
+            <option value="Injiza amafaranga make gusa">Injiza amafaranga make gusa</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Affichage de la phrase cible -->
+    <div class="phrase-card">
+      <div class="phrase-label">Phrase à énoncer :</div>
+      <div class="phrase-text" id="phraseDisplay">Mwiriwe neza, nitwa umuntu</div>
+    </div>
+
+    <!-- Panneau de l'oscilloscope (Visualiseur) -->
+    <div class="oscilloscope-panel">
+      <div class="oscilloscope-header">
+        <span class="oscilloscope-title">Signal Monitor</span>
+        <span class="oscilloscope-status" id="oscilloscopeStatus">FREQ: 44.1 KHZ // WAV</span>
+      </div>
+      <div class="oscilloscope-screen">
+        <canvas id="visualizer" width="578" height="100"></canvas>
+        <div class="oscilloscope-placeholder" id="visualizerPlaceholder">MONITOR_OFFLINE</div>
+      </div>
+    </div>
+
+    <!-- Statut et retour audio -->
+    <div id="status" class="status-banner"></div>
+    
+    <div class="audio-player-wrapper">
+      <audio id="audioPlayer" controls></audio>
+    </div>
+
+    <!-- Boutons d'action -->
+    <div class="actions-layout">
+      <button id="btnRecord" class="btn btn-record" onclick="startRecording()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+        Enregistrer
+      </button>
+      <button id="btnStop" class="btn btn-stop" onclick="stopRecording()" disabled>
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/></svg>
+        Arrêter
+      </button>
+      <button id="btnDown" class="btn btn-download" onclick="downloadAudio()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+        Télécharger WAV
+      </button>
+    </div>
+
+    <!-- Pied de page métadonnées fichier -->
+    <div class="metadata-footer">
+      <span>OUTPUT_FILE:</span>
+      <span class="filename-preview" id="fileNamePreview">Participant_01_phrase1_[timestamp].wav</span>
+    </div>
+  </div>
+
+  <script>
+    let mediaRecorder, audioChunks = [], audioBlob;
+    let audioCtx, analyser, source, animationId, mediaStream;
+
+    const speakerInput = document.getElementById('speaker');
+    const phraseSelect = document.getElementById('phrase');
+    const phraseDisplay = document.getElementById('phraseDisplay');
+    const fileNamePreview = document.getElementById('fileNamePreview');
+    
+    const systemStatusDot = document.getElementById('systemStatusDot');
+    const systemStatusText = document.getElementById('systemStatusText');
+    const oscilloscopeStatus = document.getElementById('oscilloscopeStatus');
+
+    function updatePreview() {
+      const speaker = speakerInput.value.trim() || 'inconnu';
+      const cleanSpeaker = speaker.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const phraseIndex = phraseSelect.selectedIndex + 1;
+      fileNamePreview.textContent = `${cleanSpeaker}_phrase${phraseIndex}_[timestamp].wav`;
+    }
+
+    phraseSelect.onchange = function() {
+      phraseDisplay.textContent = this.value;
+      updatePreview();
+    };
+
+    speakerInput.oninput = updatePreview;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      stopVisualizer();
+      updatePreview();
+    });
+
+    async function startRecording() {
+      audioChunks = [];
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(mediaStream);
+        
+        initVisualizer(mediaStream);
+        
+        mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+        mediaRecorder.onstop = () => {
+          audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+          const url = URL.createObjectURL(audioBlob);
+          
+          const player = document.getElementById('audioPlayer');
+          player.src = url;
+          player.style.display = 'block';
+          
+          const btnDown = document.getElementById('btnDown');
+          btnDown.classList.add('show');
+          
+          setStatus('Enregistrement finalisé. Prêt pour le téléchargement.', 'status-banner-done');
+        };
+        
+        mediaRecorder.start();
+        document.getElementById('btnRecord').disabled = true;
+        document.getElementById('btnStop').disabled = false;
+        
+        systemStatusDot.classList.add('recording');
+        systemStatusText.textContent = 'SYS_RECORDING';
+        oscilloscopeStatus.textContent = 'STATUS: ACTIVE // INPUT_GAIN: OK';
+        
+        setStatus('Enregistrement en cours... Parlez maintenant.', 'status-banner-recording');
+      } catch (err) {
+        console.error('Erreur microphone:', err);
+        setStatus('Erreur : Accès au microphone refusé ou non disponible.', '');
+      }
+    }
+
+    function stopRecording() {
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
+      
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+      }
+      
+      stopVisualizer();
+      
+      document.getElementById('btnRecord').disabled = false;
+      document.getElementById('btnStop').disabled = true;
+      
+      systemStatusDot.classList.remove('recording');
+      systemStatusText.textContent = 'SYS_STANDBY';
+      oscilloscopeStatus.textContent = 'FREQ: 44.1 KHZ // WAV';
+    }
+
+    function downloadAudio() {
+      if (!audioBlob) return;
+      const speaker = speakerInput.value.trim() || 'inconnu';
+      const cleanSpeaker = speaker.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const phraseIndex = phraseSelect.selectedIndex + 1;
+      const ts = Date.now();
+      
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(audioBlob);
+      a.download = `${cleanSpeaker}_phrase${phraseIndex}_${ts}.wav`;
+      a.click();
+    }
+
+    function setStatus(msg, cls) {
+      const s = document.getElementById('status');
+      s.textContent = msg;
+      s.className = 'status-banner show';
+      if (cls) {
+        s.classList.add(cls);
+      }
+    }
+
+    function initVisualizer(stream) {
+      if (audioCtx) {
+        try { audioCtx.close(); } catch(e){}
+      }
+      
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      
+      source = audioCtx.createMediaStreamSource(stream);
+      source.connect(analyser);
+      
+      const canvas = document.getElementById('visualizer');
+      const canvasCtx = canvas.getContext('2d');
+      const bufferLength = analyser.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+      
+      document.getElementById('visualizerPlaceholder').style.display = 'none';
+
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+
+      function draw() {
+        animationId = requestAnimationFrame(draw);
+        analyser.getByteTimeDomainData(dataArray);
+        
+        canvasCtx.fillStyle = '#020617';
+        canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        // Grille d'oscilloscope technique
+        canvasCtx.strokeStyle = '#1e293b';
+        canvasCtx.lineWidth = 0.5;
+        const gridGap = 25;
+        
+        for (let i = gridGap; i < canvas.width; i += gridGap) {
+          canvasCtx.beginPath();
+          canvasCtx.moveTo(i, 0);
+          canvasCtx.lineTo(i, canvas.height);
+          canvasCtx.stroke();
+        }
+        for (let i = gridGap; i < canvas.height; i += gridGap) {
+          canvasCtx.beginPath();
+          canvasCtx.moveTo(0, i);
+          canvasCtx.lineTo(canvas.width, i);
+          canvasCtx.stroke();
+        }
+
+        // Ligne centrale de calibration
+        canvasCtx.strokeStyle = 'rgba(59, 130, 246, 0.2)';
+        canvasCtx.lineWidth = 1;
+        canvasCtx.beginPath();
+        canvasCtx.moveTo(0, canvas.height / 2);
+        canvasCtx.lineTo(canvas.width, canvas.height / 2);
+        canvasCtx.stroke();
+
+        // Onde de signal verte (style phosphore d'oscilloscope)
+        canvasCtx.lineWidth = 1.5;
+        canvasCtx.strokeStyle = '#22c55e';
+        canvasCtx.shadowColor = '#22c55e';
+        canvasCtx.shadowBlur = 4;
+        
+        canvasCtx.beginPath();
+        const sliceWidth = canvas.width / bufferLength;
+        let x = 0;
+        
+        for (let i = 0; i < bufferLength; i++) {
+          const v = dataArray[i] / 128.0;
+          const y = (v * canvas.height) / 2;
+          
+          if (i === 0) {
+            canvasCtx.moveTo(x, y);
+          } else {
+            canvasCtx.lineTo(x, y);
+          }
+          x += sliceWidth;
+        }
+        
+        canvasCtx.lineTo(canvas.width, canvas.height / 2);
+        canvasCtx.stroke();
+        
+        // Reset shadow for next drawings
+        canvasCtx.shadowBlur = 0;
+      }
+      
+      draw();
+    }
+
+    function stopVisualizer() {
+      if (animationId) {
+        cancelAnimationFrame(animationId);
+      }
+      
+      const canvas = document.getElementById('visualizer');
+      const canvasCtx = canvas.getContext('2d');
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width || 578;
+      canvas.height = rect.height || 100;
+      
+      canvasCtx.fillStyle = '#020617';
+      canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      // Grille d'oscilloscope
+      canvasCtx.strokeStyle = '#0f172a';
+      canvasCtx.lineWidth = 0.5;
+      const gridGap = 25;
+      for (let i = gridGap; i < canvas.width; i += gridGap) {
+        canvasCtx.beginPath();
+        canvasCtx.moveTo(i, 0);
+        canvasCtx.lineTo(i, canvas.height);
+        canvasCtx.stroke();
+      }
+      for (let i = gridGap; i < canvas.height; i += gridGap) {
+        canvasCtx.beginPath();
+        canvasCtx.moveTo(0, i);
+        canvasCtx.lineTo(canvas.width, i);
+        canvasCtx.stroke();
+      }
+      
+      // Ligne centrale plate
+      canvasCtx.strokeStyle = '#334155';
+      canvasCtx.lineWidth = 1;
+      canvasCtx.beginPath();
+      canvasCtx.moveTo(0, canvas.height / 2);
+      canvasCtx.lineTo(canvas.width, canvas.height / 2);
+      canvasCtx.stroke();
+      
+      document.getElementById('visualizerPlaceholder').style.display = 'block';
+    }
+  </script>
+</body>
+</html>

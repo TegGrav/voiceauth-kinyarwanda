@@ -1,0 +1,6 @@
+env/
+__pycache__/
+pretrained_models/
+voiceprints.db
+*.pyc
+.vscode/

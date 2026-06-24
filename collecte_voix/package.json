@@ -1,0 +1,11 @@
+{
+  "name": "stegovoice-collecte",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "echo 'No build step required'"
+  },
+  "dependencies": {
+    "@vercel/blob": "^0.23.3"
+  }
+}
